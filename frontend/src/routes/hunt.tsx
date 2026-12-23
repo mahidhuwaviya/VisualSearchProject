@@ -2,12 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, AlertTriangle, Info } from "lucide-react";
+import { ArrowLeft, AlertTriangle, Info, SearchX } from "lucide-react";
 import { CaptureFrame } from "@/components/hunt/CaptureFrame";
 import { HuntScanning } from "@/components/hunt/HuntScanning";
 import { IdentifiedBento } from "@/components/hunt/IdentifiedBento";
 import { ResultCard } from "@/components/hunt/ResultCard";
-import { ResultsSkeleton } from "@/components/hunt/ResultsSkeleton";
 import { RefineBar } from "@/components/hunt/RefineBar";
 import { type HuntResponse, type ShoppingResult } from "@/lib/hunt-mock";
 import { huntImage, type HuntImageResult } from "@/lib/api/hunt";
@@ -210,10 +209,23 @@ function HuntPage() {
               resultCount={filteredResults.length}
             />
 
-            {imageMutation.isPending ? (
-              <ResultsSkeleton />
-            ) : filteredResults.length === 0 ? (
-              <ResultsSkeleton />
+            {/* This section only renders once the hunt has finished, so an empty
+                list means "no results", not "still loading". */}
+            {filteredResults.length === 0 ? (
+              <div className="vh-card-elevated p-8 sm:p-12 text-center max-w-xl mx-auto">
+                <SearchX className="h-8 w-8 text-muted-foreground mx-auto mb-4" />
+                <h3 className="vh-display text-2xl sm:text-3xl mb-2">No shopping results</h3>
+                <p className="text-sm text-muted-foreground mb-6">
+                  We identified the product, but no store listings came back for it. Try another
+                  photo: closer, well lit, with the brand or label visible.
+                </p>
+                <button
+                  onClick={startOver}
+                  className="vh-glass rounded-full px-4 py-2 text-sm hover:bg-surface-elevated transition"
+                >
+                  New hunt
+                </button>
+              </div>
             ) : (
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
                 {filteredResults.map((item, i) => (
