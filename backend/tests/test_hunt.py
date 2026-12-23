@@ -114,3 +114,31 @@ def test_serper_results_put_priority_retailers_first():
     results = asyncio.run(_serper_response(payload))
     assert [r.source for r in results] == ["Flipkart", "SomeShop"]
     assert results[0].price == "₹999"
+
+
+def test_search_query_skips_unknown_brand_in_any_case():
+    def query(brand):
+        return vision_service._build_search_query(
+            vision_service.GeminiProductAnalysis(
+                product_name=" Leather Tote Bag ", brand=brand, category="Bags", tags=["tote"]
+            )
+        )
+
+    assert query("Unknown") == "Leather Tote Bag"
+    assert query("unknown") == "Leather Tote Bag"
+    assert query("UNKNOWN ") == "Leather Tote Bag"
+    assert query("") == "Leather Tote Bag"
+    assert query("Coach") == "Coach Leather Tote Bag"
+
+
+def test_image_hunt_searches_without_lowercase_unknown_brand(client, monkeypatch, sample_results):
+    calls = []
+    analysis = vision_service.GeminiProductAnalysis(
+        product_name="Leather Tote Bag", brand="unknown", category="Bags", tags=["tote"]
+    )
+    _mock_pipeline(monkeypatch, analysis, sample_results, calls)
+
+    res = client.post("/api/v1/hunt/image", files=_upload())
+
+    assert res.status_code == 200
+    assert calls == ["Leather Tote Bag"]
