@@ -106,7 +106,9 @@ async def _analyse_image_with_gemini(
     image_part = genai_types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
 
     try:
-        response = client.models.generate_content(
+        # Use the async client: the sync call would block the event loop, so one
+        # slow Gemini request would stall every other request on this worker.
+        response = await client.aio.models.generate_content(
             model=model_name,
             contents=[image_part],
             config=genai_types.GenerateContentConfig(
