@@ -221,6 +221,15 @@ def _has_meaningful_gemini_analysis(analysis: GeminiProductAnalysis | None) -> b
     return True
 
 
+def _build_search_query(analysis: GeminiProductAnalysis) -> str:
+    """Brand + product name, leaving out a missing brand ("Unknown", "unknown", blank)."""
+    brand = analysis.brand.strip()
+    product_name = analysis.product_name.strip()
+    if brand.lower() in {"", "unknown"}:
+        return product_name
+    return f"{brand} {product_name}"
+
+
 async def run_visual_hunt(file: UploadFile) -> HuntResult:
     """Run the live image analysis and shopping search pipeline."""
     mime_type = file.content_type or "image/jpeg"
@@ -255,9 +264,7 @@ async def run_visual_hunt(file: UploadFile) -> HuntResult:
         logger.warning("Gemini returned non-specific analysis: %s", analysis.model_dump())
         raise ValueError("Gemini returned non-specific product data.")
 
-    search_query = f"{analysis.brand} {analysis.product_name}".strip()
-    if analysis.brand == "Unknown":
-        search_query = analysis.product_name
+    search_query = _build_search_query(analysis)
 
     async with httpx.AsyncClient() as client:
         shopping_results = await _search_serper_shopping(search_query, client)
