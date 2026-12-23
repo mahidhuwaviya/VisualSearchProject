@@ -27,6 +27,10 @@ Use clear, friendly English. Keep answers concise (2–4 sentences) unless the
 user asks for more detail.
 """.strip()
 
+# Only the most recent messages are sent to the model, which keeps token use
+# (and cost) bounded however long the conversation gets.
+MAX_HISTORY_MESSAGES = 20
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Streaming inference
 # ──────────────────────────────────────────────────────────────────────────────
@@ -39,7 +43,8 @@ async def stream_ai_chat(
     """
     try:
         groq_messages = [{"role": "system", "content": _SYSTEM_PROMPT}]
-        groq_messages += [{"role": m.role, "content": m.content} for m in messages]
+        recent = messages[-MAX_HISTORY_MESSAGES:]
+        groq_messages += [{"role": m.role, "content": m.content} for m in recent]
 
         client = AsyncGroq(api_key=settings.GROQ_API_KEY)
 
