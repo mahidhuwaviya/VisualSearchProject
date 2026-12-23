@@ -16,8 +16,8 @@ Error contract:
   200  OK      – results
   413  –       file > 10 MB
   415  –       unsupported MIME type
-  422  –       Gemini returned non-JSON
-  502  –       Gemini or Serper service error
+  422  –       Gemini couldn't identify a specific product
+  502  –       Gemini error (including invalid JSON after retries) or Serper error
   503  –       AI quota exhausted
 """
 
@@ -30,6 +30,7 @@ from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
 from app.core.security import limiter
 from app.models.hunt import HuntResponse, HuntTextRequest, ShoppingResult
 from app.services.vision_service import (
+    FileTooLargeError,
     GeminiQuotaError,
     GeminiServiceError,
     _search_serper_shopping,
@@ -74,6 +75,11 @@ async def hunt_by_image(
 
     try:
         hunt_result = await run_visual_hunt(file=file)
+    except FileTooLargeError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail=str(exc),
+        )
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,

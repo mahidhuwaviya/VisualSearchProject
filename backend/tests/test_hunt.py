@@ -114,3 +114,21 @@ def test_serper_results_put_priority_retailers_first():
     results = asyncio.run(_serper_response(payload))
     assert [r.source for r in results] == ["Flipkart", "SomeShop"]
     assert results[0].price == "₹999"
+
+
+def test_image_hunt_over_10_mb_returns_413(client, monkeypatch, sample_analysis, sample_results):
+    _mock_pipeline(monkeypatch, sample_analysis, sample_results)
+    too_big = b"\0" * (10 * 1024 * 1024 + 1)
+
+    res = client.post("/api/v1/hunt/image", files=_upload(too_big))
+
+    assert res.status_code == 413
+    assert "10 MB" in res.json()["detail"]
+
+
+def test_image_hunt_exactly_10_mb_is_accepted(client, monkeypatch, sample_analysis, sample_results):
+    _mock_pipeline(monkeypatch, sample_analysis, sample_results)
+
+    res = client.post("/api/v1/hunt/image", files=_upload(b"\0" * (10 * 1024 * 1024)))
+
+    assert res.status_code == 200
