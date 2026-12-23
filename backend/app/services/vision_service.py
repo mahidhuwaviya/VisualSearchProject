@@ -57,6 +57,10 @@ class GeminiServiceError(Exception):
     """Raised for non-retryable Gemini API errors."""
 
 
+class FileTooLargeError(Exception):
+    """Raised when an upload is over the 10 MB limit."""
+
+
 class HuntResult:
     """Wraps HuntResponse for the route layer."""
 
@@ -68,7 +72,7 @@ async def read_upload_file(file: UploadFile) -> bytes:
     """
     Read the UploadFile in chunks and enforce the 10 MB size limit.
 
-    Raises ValueError if the file exceeds the limit.
+    Raises FileTooLargeError if the file exceeds the limit.
     """
     chunks: list[bytes] = []
     total = 0
@@ -81,9 +85,7 @@ async def read_upload_file(file: UploadFile) -> bytes:
 
         total += len(chunk)
         if total > _MAX_FILE_BYTES:
-            raise ValueError(
-                f"File exceeds the 10 MB limit (stopped at {total // (1024 * 1024)} MB)."
-            )
+            raise FileTooLargeError("File exceeds the 10 MB limit.")
         chunks.append(chunk)
 
     return b"".join(chunks)
