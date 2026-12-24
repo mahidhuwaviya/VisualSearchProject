@@ -3,6 +3,7 @@
 import asyncio
 from types import SimpleNamespace
 
+from app.core import clients
 from app.models.chat import ChatMessage
 from app.services import chat_service
 
@@ -75,11 +76,8 @@ def test_only_recent_history_is_sent_to_groq(monkeypatch):
 
             return stream()
 
-    class FakeGroq:
-        def __init__(self, api_key):
-            self.chat = SimpleNamespace(completions=FakeCompletions())
-
-    monkeypatch.setattr(chat_service, "AsyncGroq", FakeGroq)
+    fake_groq = SimpleNamespace(chat=SimpleNamespace(completions=FakeCompletions()))
+    monkeypatch.setattr(clients, "groq", lambda: fake_groq)
     history = [ChatMessage(role="user", content=f"m{i}") for i in range(30)]
 
     async def collect():

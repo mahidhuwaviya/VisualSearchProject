@@ -23,6 +23,7 @@ from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 from app.api.v1 import chat, hunt
+from app.core import clients
 from app.core.config import settings
 from app.core.security import limiter
 
@@ -38,11 +39,13 @@ logger = logging.getLogger("visualhunt")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """
-    Startup / shutdown logic.
-    Add async resource initialisation here (e.g., connection pools).
+    Startup / shutdown logic: create the shared API clients once, and close
+    them (and their connection pools) on shutdown.
     """
     logger.info("🚀 VisualHunt backend starting — env=%s", settings.APP_ENV)
+    clients.open_clients()
     yield
+    await clients.close_clients()
     logger.info("🛑 VisualHunt backend shutting down.")
 
 

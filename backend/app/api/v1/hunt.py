@@ -27,6 +27,7 @@ from typing import Annotated
 import httpx
 from fastapi import APIRouter, File, HTTPException, Request, UploadFile, status
 
+from app.core import clients
 from app.core.security import limiter
 from app.models.hunt import HuntResponse, HuntTextRequest, ShoppingResult
 from app.services.vision_service import (
@@ -135,8 +136,7 @@ async def hunt_by_text(
         )
 
     try:
-        async with httpx.AsyncClient(timeout=15) as client:
-            results = await _search_serper_shopping(body.query.strip(), client)
+        results = await _search_serper_shopping(body.query.strip(), clients.http())
     except httpx.TimeoutException:
         logger.error("Serper API timed out for query: %s", body.query)
         raise HTTPException(
