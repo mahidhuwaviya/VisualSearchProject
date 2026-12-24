@@ -102,12 +102,15 @@ function AssistantPage() {
       },
       onError: (err) => {
         setStreaming(false);
-        // Remove empty assistant placeholder if stream never produced content
+        // Remove the empty placeholder if the stream never produced content;
+        // otherwise keep the partial reply but stop showing it as still typing.
         setMessages((m) => {
           const next = [...m];
           const last = next[next.length - 1];
           if (last?.role === "assistant" && last.content === "") {
             next.pop();
+          } else if (last?.role === "assistant") {
+            next[next.length - 1] = { ...last, streaming: false };
           }
           return next;
         });
