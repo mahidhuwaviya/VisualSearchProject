@@ -36,14 +36,22 @@ async def stream_ai_response(
     body: AIChatRequest,
 ) -> StreamingResponse:
     """
-    Returns a text/event-stream response.
+    Returns a text/event-stream response: `data: <chunk>` frames, then
+    `data: [DONE]`. If the AI service fails, the stream ends with an
+    `event: error` frame instead.
     Frontend should consume via EventSource or fetch with ReadableStream.
     """
     async def event_generator():
-        async for chunk in chat_service.stream_ai_chat(body.messages):
-            # SSE format: "data: <content>\n\n"
-            safe_chunk = chunk.replace("\n", "\\n")
-            yield f"data: {safe_chunk}\n\n"
+        try:
+            async for chunk in chat_service.stream_ai_chat(body.messages):
+                # SSE format: "data: <content>\n\n"
+                safe_chunk = chunk.replace("\n", "\\n")
+                yield f"data: {safe_chunk}\n\n"
+        except chat_service.ChatServiceError as exc:
+            # The response has already started (status 200), so report the
+            # failure as a named SSE event the client can tell apart from text.
+            yield f"event: error\ndata: {exc}\n\n"
+            return
         yield "data: [DONE]\n\n"
 
     return StreamingResponse(

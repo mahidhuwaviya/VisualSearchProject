@@ -3,7 +3,9 @@
  *
  * The /chat/ai/stream endpoint returns a Server-Sent Events stream — NOT
  * JSON. Each event arrives as `data: <chunk>\n\n` with `data: [DONE]\n\n`
- * as the terminator. Newlines inside chunks are escaped as "\\n".
+ * as the terminator. Newlines inside chunks are escaped as "\\n". If the AI
+ * service fails, the stream ends with `event: error\ndata: <message>\n\n`
+ * instead, which is reported through onError.
  *
  * We use fetch directly (not axios) because axios can't stream the response
  * body in the browser.
@@ -63,6 +65,12 @@ export function streamAIChat(
         buffer = events.pop() ?? "";
 
         for (const evt of events) {
+          // The backend ends a failed stream with "event: error\ndata: <message>".
+          if (evt.startsWith("event: error")) {
+            const dataLine = evt.split("\n").find((line) => line.startsWith("data: "));
+            cb.onError?.(new Error(dataLine?.slice(6) || "AI service error. Please try again."));
+            return;
+          }
           if (!evt.startsWith("data: ")) continue;
           const payload = evt.slice(6);
           if (payload === "[DONE]") {

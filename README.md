@@ -66,7 +66,7 @@ Interactive docs are at `/docs` when the backend is running.
 |---|---|---|---|
 | `POST` | `/api/v1/hunt/image` | Multipart image upload (JPEG, PNG, WebP, GIF, HEIC; max 10 MB). Returns the analysis and shopping results. | 10 per minute |
 | `POST` | `/api/v1/hunt/text` | `{"query": "..."}`. Returns shopping results. | 20 per minute |
-| `POST` | `/api/v1/chat/ai/stream` | `{"messages": [{"role": "user", "content": "..."}]}`. Streams SSE `data:` frames and ends with `data: [DONE]`. | 10 per 30 minutes |
+| `POST` | `/api/v1/chat/ai/stream` | `{"messages": [{"role": "user", "content": "..."}]}`. Streams SSE `data:` frames and ends with `data: [DONE]`, or with an `event: error` frame if the AI service fails. | 10 per 30 minutes |
 | `GET` | `/health` | Health check | |
 
 Image search errors: `413` file over 10 MB, `415` unsupported type, `422` the product couldn't be identified specifically, `502` Gemini or Serper error, `503` Gemini quota exhausted.
