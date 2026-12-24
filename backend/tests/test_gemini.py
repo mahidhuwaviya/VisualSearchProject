@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.core import clients
 from app.services import vision_service
 
 
@@ -28,7 +29,7 @@ class FakeSyncModels:
 def _fake_client(monkeypatch, text):
     models = FakeAsyncModels(text)
     client = SimpleNamespace(models=FakeSyncModels(), aio=SimpleNamespace(models=models))
-    monkeypatch.setattr(vision_service.genai, "Client", lambda api_key: client)
+    monkeypatch.setattr(clients, "gemini", lambda: client)
     return models
 
 

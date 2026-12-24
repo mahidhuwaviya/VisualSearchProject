@@ -12,8 +12,7 @@ import asyncio
 import logging
 from typing import AsyncGenerator
 
-from groq import AsyncGroq
-
+from app.core import clients
 from app.core.config import settings
 from app.models.chat import ChatMessage
 
@@ -46,9 +45,7 @@ async def stream_ai_chat(
         recent = messages[-MAX_HISTORY_MESSAGES:]
         groq_messages += [{"role": m.role, "content": m.content} for m in recent]
 
-        client = AsyncGroq(api_key=settings.GROQ_API_KEY)
-
-        stream = await client.chat.completions.create(
+        stream = await clients.groq().chat.completions.create(
             model=settings.GROQ_MODEL,
             messages=groq_messages,
             temperature=0.7,

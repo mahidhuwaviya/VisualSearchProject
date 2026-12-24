@@ -15,10 +15,10 @@ from typing import Any
 
 import httpx
 from fastapi import UploadFile
-from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types as genai_types
 
+from app.core import clients
 from app.core.config import settings
 from app.core.endpoints import Endpoints
 from app.models.hunt import GeminiProductAnalysis, HuntResponse, ShoppingResult
@@ -104,7 +104,7 @@ async def _analyse_image_with_gemini(
         GeminiServiceError: Gemini returned an API/service error.
         ValueError: Gemini returned empty or invalid JSON.
     """
-    client = genai.Client(api_key=settings.GEMINI_API_KEY)
+    client = clients.gemini()
     image_part = genai_types.Part.from_bytes(data=image_bytes, mime_type=mime_type)
 
     try:
@@ -266,8 +266,7 @@ async def run_visual_hunt(file: UploadFile) -> HuntResult:
 
     search_query = _build_search_query(analysis)
 
-    async with httpx.AsyncClient() as client:
-        shopping_results = await _search_serper_shopping(search_query, client)
+    shopping_results = await _search_serper_shopping(search_query, clients.http())
 
     retailers_found = list(dict.fromkeys(r.source for r in shopping_results if r.source))
     logger.info("Serper returned %d results, retailers: %s", len(shopping_results), retailers_found[:5])
