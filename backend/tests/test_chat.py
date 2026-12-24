@@ -88,3 +88,41 @@ def test_only_recent_history_is_sent_to_groq(monkeypatch):
     assert msgs[0]["role"] == "system"
     assert len(msgs) == 1 + chat_service.MAX_HISTORY_MESSAGES
     assert msgs[-1]["content"] == "m29"
+
+
+def _failing_groq(monkeypatch, chunks_before_error):
+    class FakeCompletions:
+        async def create(self, **kwargs):
+            async def stream():
+                for text in chunks_before_error:
+                    yield SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=text))])
+                raise RuntimeError("groq exploded")
+
+            if not chunks_before_error:
+                raise RuntimeError("groq unreachable")
+            return stream()
+
+    fake_groq = SimpleNamespace(chat=SimpleNamespace(completions=FakeCompletions()))
+    monkeypatch.setattr(clients, "groq", lambda: fake_groq)
+
+
+def test_groq_failure_is_sent_as_error_event(client, monkeypatch):
+    _failing_groq(monkeypatch, [])
+
+    res = client.post("/api/v1/chat/ai/stream", json={"messages": [{"role": "user", "content": "hi"}]})
+
+    assert res.status_code == 200
+    assert res.text == "event: error\ndata: AI service temporarily unavailable. Please try again.\n\n"
+    assert "[DONE]" not in res.text
+
+
+def test_groq_failure_mid_stream_keeps_text_then_sends_error_event(client, monkeypatch):
+    _failing_groq(monkeypatch, ["Partial", " answer"])
+
+    res = client.post("/api/v1/chat/ai/stream", json={"messages": [{"role": "user", "content": "hi"}]})
+
+    assert res.text == (
+        "data: Partial\n\ndata:  answer\n\n"
+        "event: error\ndata: AI service temporarily unavailable. Please try again.\n\n"
+    )
+    assert "[Error" not in res.text

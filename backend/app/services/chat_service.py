@@ -30,6 +30,10 @@ user asks for more detail.
 # (and cost) bounded however long the conversation gets.
 MAX_HISTORY_MESSAGES = 20
 
+
+class ChatServiceError(Exception):
+    """Groq failed; the route turns this into an SSE `event: error` frame."""
+
 # ──────────────────────────────────────────────────────────────────────────────
 # Streaming inference
 # ──────────────────────────────────────────────────────────────────────────────
@@ -39,6 +43,9 @@ async def stream_ai_chat(
 ) -> AsyncGenerator[str, None]:
     """
     Yields plain-text chunks for StreamingResponse (caller adds SSE framing).
+
+    Raises ChatServiceError if Groq fails, before or during the stream, so the
+    caller can tell an error apart from the assistant's reply.
     """
     try:
         groq_messages = [{"role": "system", "content": _SYSTEM_PROMPT}]
@@ -60,4 +67,4 @@ async def stream_ai_chat(
 
     except Exception as exc:
         logger.error("Groq streaming error: %s", exc)
-        yield f"\n[Error: AI service temporarily unavailable. Please try again.]"
+        raise ChatServiceError("AI service temporarily unavailable. Please try again.") from exc
